@@ -12,8 +12,13 @@ import { redis as redisConfig } from '../config/index.js';
 
 const { REDIS_URL } = process.env;
 
-// App-specific prefix so keys never collide with other apps on the shared Redis
-const APP_PREFIX = 'codetalk:ratelimit:';
+// App-specific prefix so keys never collide with other apps on the shared Redis.
+// A multi-tenant deployment sets REDIS_KEY_PREFIX (e.g. "tenant:<namespace>:"), and its
+// restricted Redis user may only touch keys under that prefix; unset keeps the main
+// deployment's existing keys.
+const APP_PREFIX = process.env.REDIS_KEY_PREFIX
+  ? `${process.env.REDIS_KEY_PREFIX}ratelimit:`
+  : 'codetalk:ratelimit:';
 
 // Fail fast: a rate-limit check must never stall a login or request while
 // Redis is down. Commands error immediately when disconnected (no offline
