@@ -244,6 +244,49 @@ export const checkAuthRateLimit = async (identifier) => {
   return result;
 };
 
+// Per-user AI usage limits. AI calls cost money and compute, and sign-up is open, so a
+// signed-in account gets a fixed allowance per hour and per day (shared across replicas
+// through Redis; per-process if Redis is unreachable).
+export const AI_USER_LIMIT_PER_HOUR =
+  parseInt(process.env.AI_USER_LIMIT_PER_HOUR, 10) || 20;
+export const AI_USER_LIMIT_PER_DAY =
+  parseInt(process.env.AI_USER_LIMIT_PER_DAY, 10) || 60;
+
+/**
+ * Count one AI request for a user and say whether it is allowed.
+ * @param {string} userId
+ * @returns {Promise<{success: boolean, remaining: number, reset: number, limit: number, window: 'hour'|'day'}>}
+ */
+export const checkAiRateLimit = async (userId) => {
+  // Hour first: a request refused by the hourly limit must not use up a daily slot.
+  const hour = await limitWithFallback(
+    'ai-hour',
+    userId,
+    AI_USER_LIMIT_PER_HOUR,
+    60 * 60 * 1000,
+  );
+  if (!hour.success) {
+    logger.warn('AI hourly limit reached', {
+      userId,
+      reset: hour.reset,
+    });
+    return { ...hour, window: 'hour' };
+  }
+  const day = await limitWithFallback(
+    'ai-day',
+    userId,
+    AI_USER_LIMIT_PER_DAY,
+    24 * 60 * 60 * 1000,
+  );
+  if (!day.success) {
+    logger.warn('AI daily limit reached', {
+      userId,
+      reset: day.reset,
+    });
+  }
+  return { ...day, window: 'day' };
+};
+
 /**
  * Check API rate limit (100 requests per minute)
  * @param {string} identifier - Client identifier (IP, user ID, etc.)

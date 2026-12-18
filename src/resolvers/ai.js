@@ -1,5 +1,5 @@
 import { combineResolvers } from 'graphql-resolvers';
-import { isAuthenticated } from './authorization';
+import { isAuthenticated, aiRateLimited } from './authorization';
 import {
   validate,
   sendAIMessageSchema,
@@ -42,6 +42,7 @@ export default {
   Mutation: {
     sendAIMessage: combineResolvers(
       isAuthenticated,
+      aiRateLimited,
       async (parent, args) => {
         try {
           // Validate inputs
@@ -105,6 +106,7 @@ export default {
 
     explainCode: combineResolvers(
       isAuthenticated,
+      aiRateLimited,
       async (parent, args) => {
         try {
           // Validate inputs
@@ -148,6 +150,7 @@ export default {
 
     generateDocumentation: combineResolvers(
       isAuthenticated,
+      aiRateLimited,
       async (parent, args) => {
         try {
           // Validate inputs
@@ -206,6 +209,7 @@ Documentation:`;
 
     generateCodeQuiz: combineResolvers(
       isAuthenticated,
+      aiRateLimited,
       async (parent, args) => {
         try {
           // Validate inputs
