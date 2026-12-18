@@ -8,7 +8,7 @@ describe('per-user AI rate limit', () => {
   before(async () => {
     process.env.AI_USER_LIMIT_PER_HOUR = '3';
     process.env.AI_USER_LIMIT_PER_DAY = '5';
-    ({ checkAiRateLimit } = await import('./rateLimiter.js'));
+    ({ checkAiRateLimit } = await import('../utils/rateLimiter.js'));
     ({ aiRateLimited } = await import('../resolvers/authorization'));
   });
 
